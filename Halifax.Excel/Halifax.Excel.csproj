@@ -66,14 +66,14 @@
         <!-- NPOI ships SkiaSharp without its managed DLL, but still copies the native libSkiaSharp for every
              platform (10.6 MB on linux-x64): dead weight that can never load. Halifax.Excel never needs
              SkiaSharp (see ExcelCell), so its consumers don't get those native files through it. -->
-        <PackageReference Include="NPOI" Version="2.8.1" ExcludeAssets="native" />
+        <PackageReference Include="NPOI" Version="2.8.2" ExcludeAssets="native" />
         <!-- Pin patched version to resolve transitive vulnerability from NPOI (GHSA-37gx-xxp4-5rgx, GHSA-w3x6-4m5h-cxqf) -->
-        <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+        <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
         <!-- Pin patched version to resolve transitive vulnerability from NPOI via Microsoft.SourceLink.GitHub 8.0.0 (GHSA-23fw-v26w-5fgq) -->
-        <PackageReference Include="Microsoft.Build.Tasks.Git" Version="11.0.100" PrivateAssets="All" />
+        <PackageReference Include="Microsoft.Build.Tasks.Git" Version="11.0.101" PrivateAssets="All" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="All" />
+        <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
     </ItemGroup>
 </Project>

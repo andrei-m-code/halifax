@@ -72,9 +72,9 @@ v0.x.x - Initial release
     <ItemGroup>
         <PackageReference Include="Halifax.Core" Version="6.2.0" />
 
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
         <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-        <PackageReference Include="Scalar.AspNetCore" Version="3.0.0" />
+        <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
     </ItemGroup>
 
     <ItemGroup>
@@ -87,6 +87,6 @@ v0.x.x - Initial release
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100" PrivateAssets="All" />
+        <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
     </ItemGroup>
 </Project>
