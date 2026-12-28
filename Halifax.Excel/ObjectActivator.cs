@@ -1,11 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 
 namespace Halifax.Excel;
 
 internal static class ObjectActivator
 {
-    public static TDestination Activate<TDestination>(Dictionary<string, object?> data)
+    public static TDestination Activate<TDestination>(Dictionary<string, object?> data, CultureInfo culture)
     {
         if (data == null)
             throw new ArgumentNullException(nameof(data));
@@ -35,7 +36,7 @@ internal static class ObjectActivator
                 {
                     try
                     {
-                        args[i] = ConvertValue(value, param.ParameterType);
+                        args[i] = ConvertValue(value, param.ParameterType, culture);
                         usedKeys.Add(param.Name);
                     }
                     catch
@@ -60,14 +61,14 @@ internal static class ObjectActivator
 
             var instance = (TDestination)ctor.Invoke(args);
 
-            SetPublicProperties(instance, dict, usedKeys);
+            SetPublicProperties(instance, dict, usedKeys, culture);
             return instance;
         }
 
         throw new InvalidOperationException($"No suitable constructor found for type {targetType.Name}");
     }
 
-    private static void SetPublicProperties<T>(T instance, Dictionary<string, object?> dict, HashSet<string> usedKeys)
+    private static void SetPublicProperties<T>(T instance, Dictionary<string, object?> dict, HashSet<string> usedKeys, CultureInfo culture)
     {
         var props = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.CanWrite);
@@ -81,7 +82,7 @@ internal static class ObjectActivator
             {
                 try
                 {
-                    var converted = ConvertValue(value, prop.PropertyType);
+                    var converted = ConvertValue(value, prop.PropertyType, culture);
                     prop.SetValue(instance, converted);
                 }
                 catch
@@ -92,7 +93,7 @@ internal static class ObjectActivator
         }
     }
 
-    private static object? ConvertValue(object? value, Type targetType)
+    private static object? ConvertValue(object? value, Type targetType, CultureInfo culture)
     {
         if (value == null)
             return targetType.IsValueType ? Activator.CreateInstance(targetType) : null;
@@ -106,9 +107,17 @@ internal static class ObjectActivator
         if (targetType.IsGenericType && targetType.GetGenericTypeDefinition() == typeof(Nullable<>))
         {
             var underlying = Nullable.GetUnderlyingType(targetType)!;
-            return ConvertValue(value, underlying);
+            return ConvertValue(value, underlying, culture);
         }
 
-        return Convert.ChangeType(value, targetType);
+        // Types Convert.ChangeType does not know.
+        if (value is string text &&
+            (targetType == typeof(Guid) || targetType == typeof(DateOnly) || targetType == typeof(TimeOnly) ||
+             targetType == typeof(DateTimeOffset) || targetType == typeof(TimeSpan)))
+        {
+            return ExcelCell.FromText(text, targetType, culture);
+        }
+
+        return Convert.ChangeType(value, targetType, culture);
     }
 }

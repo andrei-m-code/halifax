@@ -25,8 +25,11 @@ public class CorrelationIdMiddleware(RequestDelegate next)
     /// <returns>A task that completes when the remainder of the pipeline has finished processing the request.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
-        var correlationId = context.Request.Headers[HeaderName].FirstOrDefault()
-            ?? Guid.NewGuid().ToString();
+        var correlationId = context.Request.Headers[HeaderName].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(correlationId))
+        {
+            correlationId = Guid.NewGuid().ToString();
+        }
 
         context.TraceIdentifier = correlationId;
         context.Response.OnStarting(() =>

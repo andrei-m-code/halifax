@@ -10,7 +10,7 @@ namespace Halifax.Core;
 /// </summary>
 public static partial class Env
 {
-    private static readonly ConcurrentDictionary<Type, object> sections = [];
+    private static readonly ConcurrentDictionary<(Type Type, string Section), object> sections = [];
     private static readonly HashSet<Type> parsableTypes =
     [
         typeof(bool), typeof(char),
@@ -66,7 +66,7 @@ public static partial class Env
         }
 
         File.ReadAllLines(filename)
-            .Select((line, index) => (Line: line.Trim(), Index: index))
+            .Select((line, index) => (Line: line.Trim(), Index: index + 1))
             .Where(entry => !string.IsNullOrWhiteSpace(entry.Line))
             .Where(entry => !entry.Line.StartsWith('#'))
             .ToList()
@@ -93,7 +93,7 @@ public static partial class Env
 
     /// <summary>
     /// Builds a strongly-typed configuration object from environment variables, binding each member
-    /// from a variable named <c>{section}__{member}</c>. The result is cached per type.
+    /// from a variable named <c>{section}__{member}</c>. The result is cached per type and section.
     /// </summary>
     /// <typeparam name="TSection">The configuration type to construct and populate.</typeparam>
     /// <param name="section">The section prefix for variable names; defaults to the type name of <typeparamref name="TSection"/>.</param>
@@ -113,13 +113,13 @@ public static partial class Env
     /// </remarks>
     public static TSection GetSection<TSection>(string? section = null)
     {
-        var configType = typeof(TSection);
-        if (sections.TryGetValue(configType, out var value))
+        section ??= typeof(TSection).Name;
+
+        var key = (typeof(TSection), section);
+        if (sections.TryGetValue(key, out var value))
         {
             return (TSection)value;
         }
-
-        section ??= typeof(TSection).Name;
 
         var constructor = typeof(TSection).GetConstructors()
             .OrderByDescending(c => c.GetParameters().Length)
@@ -149,7 +149,7 @@ public static partial class Env
                 });
         }
 
-        return (TSection)sections.GetOrAdd(configType, instance!);
+        return (TSection)sections.GetOrAdd(key, instance!);
     }
 
     private static object? GetPropertyParameter(string section, object instance, PropertyInfo property)

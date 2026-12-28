@@ -41,23 +41,38 @@ public static class HttpExtensions
             .Where(h => h.Key.StartsWith("X-", true, CultureInfo.InvariantCulture))
             .Each(h => stringBuilder.AppendLine($"{h.Key}: {h.Value.ToString()}"));
 
-        if (body.CanRead)
+        if (body is { CanRead: true, CanSeek: true })
         {
             body.Position = 0;
-            using var stream = new StreamReader(request.Body);
-            var bodyString = await stream.ReadToEndAsync();
+            var bodyString = await ReadTextAsync(body, maxLength);
+            body.Position = 0;
             
             if (!string.IsNullOrWhiteSpace(bodyString))
             {
-                if (bodyString.Length > maxLength)
-                {
-                    bodyString = bodyString[..maxLength];
-                }
-
                 stringBuilder.AppendLine($"Body: {bodyString}");
             }
         }
 
         return stringBuilder.ToString();
+    }
+
+    private static async Task<string> ReadTextAsync(Stream stream, int maxLength)
+    {
+        using var reader = new StreamReader(stream, leaveOpen: true);
+        var text = new StringBuilder();
+        var buffer = new char[1024];
+
+        while (text.Length < maxLength)
+        {
+            var read = await reader.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, maxLength - text.Length)));
+            if (read == 0)
+            {
+                break;
+            }
+
+            text.Append(buffer, 0, read);
+        }
+
+        return text.ToString();
     }
 }

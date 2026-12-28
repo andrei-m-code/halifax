@@ -82,4 +82,4 @@ date.ToIsoFormat();                        // "2026-11-24T10:30:00Z"
 
 - Strings: `IsEmail`, `IsUrl`, `CapitalizeWords`, `ParseConnectionString`.
 - `Guid`: `NewIfEmpty`.
-- Collections: `Each`, `Batch`.
+- Collections: `Each`, `Batch`, and `ToListAsync` for `IAsyncEnumerable`.

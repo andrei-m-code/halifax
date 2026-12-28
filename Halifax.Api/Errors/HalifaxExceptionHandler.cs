@@ -29,8 +29,8 @@ public class HalifaxExceptionHandler : IExceptionHandler
     protected virtual async Task LogErrorRequestAsync(HttpContext context, Exception exception)
     {
         var requestString = await context.Request.GetRequestStringAsync();
-        L.Error(exception, exception.Message);
-        L.Error(requestString);
+        L.Error(exception, "{ErrorMessage:l}", exception.Message);
+        L.Error("{Request:l}", requestString);
     }
 
     /// <inheritdoc />

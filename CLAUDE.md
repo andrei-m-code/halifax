@@ -18,7 +18,7 @@ Packable libraries (each produces a NuGet package; `GeneratePackageOnBuild=true`
 
 Non-packable:
 
-- `Halifax.Core.Tests`, `Halifax.Excel.Tests`, `Halifax.Api.Tests` — NUnit 5 test projects
+- `Halifax.Core.Tests`, `Halifax.Excel.Tests`, `Halifax.Api.Tests`, `Halifax.Http.Tests` — NUnit 5 test projects
   (`IsPackable=false`). `Halifax.Api.Tests` boots `AddHalifax`/`UseHalifax` on an in-memory
   `TestServer` (OpenAPI, Scalar, JWT, exception mapping, correlation ID); Halifax allows one
   app per process, so its tests share one app from `[OneTimeSetUp]`.
@@ -82,9 +82,7 @@ use `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
   managed DLL), so the NPOI reference has `ExcludeAssets="native"` to keep it out of consumers.
 - **Writes never close the caller's stream.** Excel and CSV writes leave it open and rewind a seekable stream
   to where the output starts; CSV reads leave it open too.
-- **Pre-existing build warning** (safe to ignore): `CS8603` in `Halifax.Http/HalifaxHttpClient.cs`
-  (the `SendAsync<TModel>` return; line number drifts as docs change). Expect **1 warning** on a clean
-  solution build. The `SYSLIB0060` warnings went away in 6.2.0, when the legacy crypto moved to
+- **Expect 0 warnings** on a clean solution build. The `SYSLIB0060` warnings went away in 6.2.0, when the legacy crypto moved to
   `Rfc2898DeriveBytes.Pbkdf2` with byte-identical output.
 
 ## Versioning & releases
@@ -156,7 +154,7 @@ directly to `main`** — CI and history are all direct-to-main.
    add an explicit top-level `<PackageReference>` pinning the patched version (match the
    target framework: net11 → 11.0.x) in `Halifax.Excel`.
 5. Build + test: `dotnet build -c Release && dotnet test --no-build -c Release`
-   (284 tests: 92 Core, 177 Excel, 15 Api).
+   (307 tests: 96 Core, 181 Excel, 19 Api, 11 Http).
 
 ### Validating internal-package version bumps locally
 

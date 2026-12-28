@@ -43,7 +43,7 @@ CSV reading:
 - The separator is the converter culture's list separator: a comma for the invariant culture, `;` for many European ones.
 - Records end at `\r\n`, `\n` or `\r`; empty lines are skipped. A field starting with `"` is quoted: separators and line breaks inside it are data and `""` is a quote. Nothing is trimmed.
 - Mapped headers match exactly; property names match case-insensitively. Extra fields are ignored; a record with fewer fields than the header throws `IndexOutOfRangeException`.
-- Values that do not convert to their property's type are skipped with a trace warning.
+- Values are parsed with the converter's `CultureInfo`: numbers, `bool`, enums, `Guid`, `DateTime`, `DateOnly`, `TimeOnly`, `DateTimeOffset`, `TimeSpan` and their nullable versions. Values that do not convert are skipped with a trace warning.
 - The stream is read asynchronously in chunks, so large uploads and request bodies are fine.
 
 The CSV reader and writer are part of Halifax.Excel itself (from 6.2.0, no CsvHelper).

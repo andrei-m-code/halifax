@@ -99,7 +99,7 @@ public class HalifaxBuilder
     /// <summary>
     /// Configures JWT Bearer authentication using a symmetric signing key derived from the supplied secret.
     /// </summary>
-    /// <param name="jwtSecret">The shared secret used to build the symmetric signing key (UTF-8 encoded).</param>
+    /// <param name="jwtSecret">The shared secret used to build the symmetric signing key (tokens signed with its ASCII or UTF-8 bytes are accepted).</param>
     /// <param name="validateAudience">Whether to validate the token audience. Defaults to <see langword="false"/>.</param>
     /// <param name="validateIssuer">Whether to validate the token issuer. Defaults to <see langword="false"/>.</param>
     /// <param name="requireExpirationTime">Whether tokens must contain an expiration time. Defaults to <see langword="false"/>.</param>
@@ -112,7 +112,7 @@ public class HalifaxBuilder
     /// <example>
     /// <code>
     /// services.AddHalifax(halifax => halifax
-    ///     .ConfigureAuthentication(Env.Get("JWT_SECRET")));
+    ///     .ConfigureAuthentication(settings.JwtSecret));
     /// </code>
     /// </example>
     public HalifaxBuilder ConfigureAuthentication(string jwtSecret,
@@ -193,7 +193,7 @@ public class HalifaxBuilder
     /// <returns>The same <see cref="HalifaxBuilder"/> instance so calls can be chained.</returns>
     public HalifaxBuilder ConfigureJson(Action<JsonSerializerOptions> configure)
     {
-        ConfigureJsonOptions = configure;
+        ConfigureJsonOptions = configure ?? throw new ArgumentNullException(nameof(configure));
         return this;
     }
 
@@ -202,7 +202,7 @@ public class HalifaxBuilder
     /// <returns>The same <see cref="HalifaxBuilder"/> instance so calls can be chained.</returns>
     public HalifaxBuilder ConfigureMvc(Action<IMvcBuilder> configure)
     {
-        ConfigureMvcBuilder = configure;
+        ConfigureMvcBuilder = configure ?? throw new ArgumentNullException(nameof(configure));
         return this;
     }
 

@@ -250,7 +250,7 @@ public class ExcelConverter<TObject>
         var headerRow = sheet.CreateRow(0);
         for (var colIndex = 0; colIndex < headers.Count; colIndex++)
         {
-            var header = headers[colIndex];
+            var header = headers[colIndex] ?? string.Empty;
             var cell = headerRow.CreateCell(colIndex);
             cell.SetCellValue(header);
             cell.CellStyle = styles.Header;
@@ -359,7 +359,7 @@ public class ExcelConverter<TObject>
                 data[column.Member] = value;
             }
 
-            records.Add(ObjectActivator.Activate<TObject>(data));
+            records.Add(ObjectActivator.Activate<TObject>(data, CultureInfo));
         }
 
         return records;
@@ -509,7 +509,7 @@ public class ExcelConverter<TObject>
                 properties.TryAdd(propertyName, fields[i]);
             }
 
-            var record = ObjectActivator.Activate<TObject>(properties);
+            var record = ObjectActivator.Activate<TObject>(properties, CultureInfo);
             records.Add(record);
         }
 

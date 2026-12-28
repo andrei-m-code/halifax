@@ -138,4 +138,12 @@ public class GuardTests
         Assert.Throws<HalifaxException>(() => Guard.Color("red", "color"));
         Assert.Throws<HalifaxException>(() => Guard.Color("#gggggg", "color"));
     }
+
+    [Test]
+    public void NullInput_ThrowsHalifaxException()
+    {
+        Assert.Throws<HalifaxException>(() => Guard.Url(null!, "url"));
+        Assert.Throws<HalifaxException>(() => Guard.Length(null!, "name", 1));
+        Assert.Throws<HalifaxException>(() => Guard.Length(null!, "name", upper: 5));
+    }
 }

@@ -12,7 +12,7 @@ L.Error(exception, "Failed to process order {OrderId}", orderId);
 
 - Methods: `Info`, `Warning`, `Error` (each with an `Exception` overload where it makes sense) and `Fatal`, which writes at the `Error` level.
 - Use placeholders: properties without a `{Name}` in the template are not shown.
-- `L.Configure(config => ...)` changes the Serilog configuration (sinks, levels, enrichers); `L.Configure(loggerConfiguration)` replaces it.
+- `L.Configure(config => ...)` changes the Serilog configuration (sinks, levels, enrichers); `L.Configure(loggerConfiguration)` replaces it. Both work after the first log too; the first form then rebuilds the logger and runs its earlier actions again.
 - Mark a property with `[NotLogged]` to keep it out of destructured log output, e.g. a password on a request model.
 
 The default output template is `[{Timestamp:M/d, HH:mm:ss} {Level:u3}] {Message:lj}` and the exception.

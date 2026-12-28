@@ -106,24 +106,39 @@ public abstract class HalifaxHttpClient(HttpClient http)
     /// <remarks>
     /// On a successful response the JSON body is deserialized into <see cref="ApiResponse{TData}"/> and
     /// its <see cref="ApiResponse{TData}.Data"/> is returned. Unsuccessful responses are routed through
-    /// <see cref="HandleUnsuccessfulResponseAsync"/>, which maps recognized status codes to Halifax
-    /// domain exceptions. Intended for use and overriding by derived clients.
+    /// <see cref="HandleUnsuccessfulResponseAsync"/>, which throws. Intended for use and overriding by
+    /// derived clients.
     /// </remarks>
-    /// <exception cref="HalifaxException">The downstream service returned HTTP 400 (Bad Request).</exception>
-    /// <exception cref="HalifaxNotFoundException">The downstream service returned HTTP 404 (Not Found).</exception>
-    /// <exception cref="HalifaxUnauthorizedException">The downstream service returned HTTP 401 (Unauthorized).</exception>
     /// <exception cref="Exception">
-    /// The response body could not be read or parsed, or the request failed with a status code other than
-    /// 400, 401, or 404.
+    /// The response body could not be read or parsed, or the request failed with any error status code.
     /// </exception>
     protected virtual async Task<TModel> SendAsync<TModel>(
         HttpRequestMessage message,
         CancellationToken cancellationToken = default)
     {
-        var opts = new JsonSerializerOptions();
-        Json.ConfigureOptions(opts);
-        var response = await SendInternalAsync<TModel>(message, opts, cancellationToken);
-        return response.Data;
+        var response = await SendInternalAsync<TModel>(message, GetJsonOptions(), cancellationToken);
+        return response.Data!;
+    }
+
+    private static (Action<JsonSerializerOptions> Configure, JsonSerializerOptions Options)? cachedOptions;
+    private static readonly Lock cachedOptionsLock = new();
+
+    // Building options is expensive, so they are kept until Json.ConfigureOptions is replaced.
+    private static JsonSerializerOptions GetJsonOptions()
+    {
+        var configure = Json.ConfigureOptions;
+        lock (cachedOptionsLock)
+        {
+            if (cachedOptions is { } cached && ReferenceEquals(cached.Configure, configure))
+            {
+                return cached.Options;
+            }
+
+            var options = new JsonSerializerOptions();
+            configure(options);
+            cachedOptions = (configure, options);
+            return options;
+        }
     }
 
     private async Task<ApiResponse<TModel>> SendInternalAsync<TModel>(
@@ -148,7 +163,7 @@ public abstract class HalifaxHttpClient(HttpClient http)
             }
             catch (Exception ex)
             {
-                L.Error($"Error parsing the response. {message.RequestUri}", ex);
+                L.Error(ex, "Error parsing the response. {RequestUri:l}", $"{message.RequestUri}");
                 throw ErrorReadingTheResponse();
             }
         }
@@ -160,30 +175,23 @@ public abstract class HalifaxHttpClient(HttpClient http)
     }
     
     /// <summary>
-    /// Handles an unsuccessful HTTP response by reading the <see cref="ApiResponse"/> error payload and
-    /// mapping the status code to the corresponding Halifax domain exception.
+    /// Handles an unsuccessful HTTP response: logs it with its body and throws.
     /// </summary>
     /// <param name="response">The unsuccessful HTTP response to inspect.</param>
     /// <returns>A task that always completes by throwing; it never returns normally.</returns>
     /// <remarks>
-    /// Status codes are mapped as follows: HTTP 400 to <see cref="HalifaxException"/>, HTTP 404 to
-    /// <see cref="HalifaxNotFoundException"/>, and HTTP 401 to <see cref="HalifaxUnauthorizedException"/>,
-    /// each carrying the error message from the response envelope. Any other status code, or a response
-    /// whose body cannot be parsed into an error envelope, results in a generic <see cref="Exception"/>.
-    /// Override this method to customize error handling in a derived client.
+    /// Every error status currently ends in a generic <see cref="Exception"/>. The mapping of HTTP 400, 404 and
+    /// 401 to <see cref="HalifaxException"/>, <see cref="HalifaxNotFoundException"/> and
+    /// <see cref="HalifaxUnauthorizedException"/> is never reached, because <see cref="ApiResponse"/> does not
+    /// deserialize its <see cref="ApiResponse.Error"/>. Override this method to map errors in a derived client.
     /// </remarks>
-    /// <exception cref="HalifaxException">The response status code is HTTP 400 (Bad Request).</exception>
-    /// <exception cref="HalifaxNotFoundException">The response status code is HTTP 404 (Not Found).</exception>
-    /// <exception cref="HalifaxUnauthorizedException">The response status code is HTTP 401 (Unauthorized).</exception>
-    /// <exception cref="Exception">
-    /// The error envelope could not be read or parsed, or the status code is not one of the mapped values.
-    /// </exception>
+    /// <exception cref="Exception">Always.</exception>
     protected virtual async Task HandleUnsuccessfulResponseAsync(HttpResponseMessage response)
     {
         var code = response.StatusCode;
         var content = await response.Content.ReadAsStringAsync();
         
-        L.Warning($"{GetType().Name}: Request error. {code}\r\n{content}");
+        L.Warning("{Client:l}: Request error. {StatusCode:l}\r\n{Content:l}", GetType().Name, code.ToString(), content);
         
         if (exceptionHttpStatuses.Contains(code))
         {
@@ -201,7 +209,7 @@ public abstract class HalifaxHttpClient(HttpClient http)
             }
             catch (Exception ex)
             {
-                L.Error($"Error parsing the response. {response.RequestMessage?.RequestUri}", ex);
+                L.Error(ex, "Error parsing the response. {RequestUri:l}", $"{response.RequestMessage?.RequestUri}");
                 throw ErrorReadingTheResponse();
             }
             

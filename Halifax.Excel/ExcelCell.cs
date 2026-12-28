@@ -173,7 +173,7 @@ public static class ExcelCell
         return Convert.ChangeType(number, target, CultureInfo.InvariantCulture);
     }
 
-    private static object FromText(string text, Type target, CultureInfo culture)
+    internal static object FromText(string text, Type target, CultureInfo culture)
     {
         if (target.IsEnum) return Enum.Parse(target, text, ignoreCase: true);
         if (target == typeof(Guid)) return Guid.Parse(text);

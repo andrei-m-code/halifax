@@ -68,4 +68,30 @@ public class JsonTests
         var json = Json.Serialize<TestModel>(null!);
         Assert.That(json, Is.Null);
     }
+
+    [Test]
+    public void ConfigureOptions_IsAppliedOnceUntilReplaced()
+    {
+        var original = Json.ConfigureOptions;
+        var model = new TestModel { Name = "John", Age = 30 };
+        var calls = 0;
+
+        try
+        {
+            Assert.That(Json.Serialize(model), Is.EqualTo("""{"name":"John","age":30}"""));
+
+            Json.ConfigureOptions = _ => calls++;
+            Assert.That(Json.Serialize(model), Is.EqualTo("""{"Name":"John","Age":30}"""));
+            var callsAfterFirst = calls;
+            Assert.That(Json.Serialize(model, indented: true), Does.Contain("\n"));
+            Assert.That(Json.Serialize(model), Does.Not.Contain("\n"));
+            Assert.That(calls, Is.EqualTo(callsAfterFirst));
+        }
+        finally
+        {
+            Json.ConfigureOptions = original;
+        }
+
+        Assert.That(Json.Serialize(model), Is.EqualTo("""{"name":"John","age":30}"""));
+    }
 }

@@ -68,6 +68,8 @@ public static partial class Guard
     /// <exception cref="HalifaxException">Thrown when <paramref name="input"/> is not a well-formatted URL.</exception>
     public static void Url(string input, string argument)
     {
+        NotNull(input, argument);
+
         var valid = UrlRegex().IsMatch(input);
 
         if (!valid)
@@ -87,6 +89,8 @@ public static partial class Guard
     /// <remarks>Both bounds are inclusive, and a <see langword="null"/> bound leaves that side unconstrained.</remarks>
     public static void Length(string input, string argument, int? lower = null, int? upper = null)
     {
+        NotNull(input, argument);
+
         if (lower.HasValue && input.Length < lower.Value)
         {
             throw new HalifaxException($"{argument} is too short, the length should be at least {lower.Value}");

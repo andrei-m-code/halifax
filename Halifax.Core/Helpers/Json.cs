@@ -36,11 +36,8 @@ public static class Json
     /// <returns>JSON representation of an object</returns>
     public static string? Serialize<TObject>(TObject obj, bool indented = false) where TObject : class
     {
-        var options = new JsonSerializerOptions();
-        ConfigureOptions(options);
-        options.WriteIndented = indented;
-
-        return Serialize(obj, options);
+        var defaults = GetDefaultOptions();
+        return Serialize(obj, indented ? defaults.Indented : defaults.Compact);
     }
 
     /// <summary>
@@ -65,10 +62,7 @@ public static class Json
     /// <returns>An object that was serialized to JSON</returns>
     public static TObject? Deserialize<TObject>(string jsonString) where TObject : class
     {
-        var options = new JsonSerializerOptions();
-        ConfigureOptions(options);
-
-        return Deserialize<TObject>(jsonString, options);
+        return Deserialize<TObject>(jsonString, GetDefaultOptions().Compact);
     }
 
     /// <summary>
@@ -94,9 +88,7 @@ public static class Json
     /// <returns><see langword="true"/> when deserialization succeeded; otherwise <see langword="false"/>.</returns>
     public static bool TryDeserialize<TObject>(string jsonString, out TObject? result) where TObject : class
     {
-        var options = new JsonSerializerOptions();
-        ConfigureOptions(options);
-        return TryDeserialize(jsonString, options, out result);
+        return TryDeserialize(jsonString, GetDefaultOptions().Compact, out result);
     }
 
     /// <summary>
@@ -132,10 +124,7 @@ public static class Json
         Stream utf8Stream,
         CancellationToken cancellationToken = default) where TObject : class
     {
-        var options = new JsonSerializerOptions();
-        ConfigureOptions(options);
-
-        return await DeserializeAsync<TObject>(utf8Stream, options, cancellationToken);
+        return await DeserializeAsync<TObject>(utf8Stream, GetDefaultOptions().Compact, cancellationToken);
     }
 
     /// <summary>
@@ -158,9 +147,38 @@ public static class Json
 
     /// <summary>
     /// Callback that applies the default serializer options to a fresh <see cref="JsonSerializerOptions"/>
-    /// instance before each (de)serialization. Replace it to change the JSON behavior globally.
+    /// instance. The result is kept and reused until the action is replaced. Replace it to change the JSON behavior globally.
     /// </summary>
     public static Action<JsonSerializerOptions> ConfigureOptions { get; set; }
+
+    // Building options is expensive (each instance has its own type metadata), so they are kept until
+    // ConfigureOptions is replaced.
+    private static DefaultOptions GetDefaultOptions()
+    {
+        var configure = ConfigureOptions;
+        var current = defaultOptions;
+        if (current != null && ReferenceEquals(current.Configure, configure))
+        {
+            return current;
+        }
+
+        return defaultOptions = new DefaultOptions(configure, Create(false), Create(true));
+
+        JsonSerializerOptions Create(bool indented)
+        {
+            var options = new JsonSerializerOptions();
+            configure(options);
+            options.WriteIndented = indented;
+            return options;
+        }
+    }
+
+    private static volatile DefaultOptions? defaultOptions;
+
+    private sealed record DefaultOptions(
+        Action<JsonSerializerOptions> Configure,
+        JsonSerializerOptions Compact,
+        JsonSerializerOptions Indented);
 }
 
 /// <summary>

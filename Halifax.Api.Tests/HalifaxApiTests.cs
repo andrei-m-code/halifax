@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using Halifax.Api.App;
+using Halifax.Api.Extensions;
 using Halifax.Api.Middleware;
 using Halifax.Core.Helpers;
 using Halifax.Domain;
@@ -10,6 +12,7 @@ using Halifax.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -279,5 +282,43 @@ public class HalifaxApiTests
         }
 
         throw new KeyNotFoundException($"Property '{name}' not found in {element}");
+    }
+
+    [TestCase("")]
+    [TestCase(" ")]
+    public async Task CorrelationId_IsGenerated_WhenTheHeaderIsEmpty(string header)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers[CorrelationIdMiddleware.HeaderName] = header;
+
+        await new CorrelationIdMiddleware(_ => Task.CompletedTask).InvokeAsync(context);
+
+        Assert.That(Guid.TryParse(context.TraceIdentifier, out _), Is.True);
+    }
+
+    [Test]
+    public async Task RequestString_KeepsTheBodyReadable_AndLimitsIt()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = "/orders";
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(new string('a', 3000) + "end"));
+
+        var full = await context.Request.GetRequestStringAsync();
+        var cut = await context.Request.GetRequestStringAsync(maxLength: 2000);
+
+        Assert.That(full, Does.Contain("POST: /orders").And.Contain("Body: " + new string('a', 3000) + "end"));
+        Assert.That(cut.TrimEnd(), Does.EndWith("Body: " + new string('a', 2000)));
+        Assert.That(context.Request.Body.Position, Is.Zero);
+        Assert.That(await new StreamReader(context.Request.Body).ReadToEndAsync(), Has.Length.EqualTo(3003));
+    }
+
+    [Test]
+    public async Task RequestString_LeavesOutABodyThatIsNotBuffered()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Body = new System.IO.Pipelines.Pipe().Reader.AsStream();
+
+        Assert.That(await context.Request.GetRequestStringAsync(), Does.Not.Contain("Body:"));
     }
 }

@@ -12,9 +12,16 @@ using ILogger = Serilog.ILogger;
 // ReSharper disable once CheckNamespace
 public static class L
 {
-    private static Lazy<ILogger> loggerLazy = new(() => configuration!.CreateLogger());
+    private static readonly Lock configureLock = new();
 
-    private static LoggerConfiguration configuration = new LoggerConfiguration()
+    // Serilog builds a LoggerConfiguration only once, so changes made after the first log are replayed on a new one.
+    private static readonly List<Action<LoggerConfiguration>> changes = [];
+    private static bool isReplaced;
+
+    private static LoggerConfiguration configuration = CreateDefaultConfiguration();
+    private static Lazy<ILogger> loggerLazy = new(configuration.CreateLogger);
+
+    private static LoggerConfiguration CreateDefaultConfiguration() => new LoggerConfiguration()
         .MinimumLevel.Debug()
         //.Destructure.ToMaximumStringLength(1000)
         .Destructure.ToMaximumDepth(5)
@@ -31,13 +38,40 @@ public static class L
     /// <summary>
     /// Configures the logger by modifying the existing <see cref="LoggerConfiguration"/>.
     /// </summary>
+    /// <remarks>
+    /// Can be called at any time. After the first log the logger is rebuilt: the action, and the ones passed
+    /// earlier, run again on a new configuration.
+    /// </remarks>
     /// <param name="configure">Action to modify the logger configuration.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration was replaced with <see cref="Configure(LoggerConfiguration)"/> and has already been used.
+    /// </exception>
     public static void Configure(Action<LoggerConfiguration> configure)
     {
-        configure(configuration);
-        if (loggerLazy.IsValueCreated)
+        lock (configureLock)
         {
-            loggerLazy = new(() => configuration.CreateLogger());
+            if (!loggerLazy.IsValueCreated)
+            {
+                configure(configuration);
+                changes.Add(configure);
+                return;
+            }
+
+            if (isReplaced)
+            {
+                throw new InvalidOperationException(
+                    "The logger configuration was replaced and is already in use. Pass a new LoggerConfiguration instead");
+            }
+
+            var updated = CreateDefaultConfiguration();
+            changes.ForEach(change => change(updated));
+            configure(updated);
+            changes.Add(configure);
+
+            // Disposed before the new logger is built: it may open the same file.
+            (loggerLazy.Value as IDisposable)?.Dispose();
+            configuration = updated;
+            loggerLazy = new(updated.CreateLogger);
         }
     }
     
@@ -47,10 +81,12 @@ public static class L
     /// <param name="loggerConfiguration">The new logger configuration.</param>
     public static void Configure(LoggerConfiguration loggerConfiguration)
     {
-        configuration = loggerConfiguration;
-        if (loggerLazy.IsValueCreated)
+        lock (configureLock)
         {
-            loggerLazy = new(() => configuration.CreateLogger());
+            // The previous logger is not disposed: its sinks may be shared with the new configuration.
+            configuration = loggerConfiguration;
+            isReplaced = true;
+            loggerLazy = new(loggerConfiguration.CreateLogger);
         }
     }
     

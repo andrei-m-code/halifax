@@ -64,7 +64,7 @@ builder.Services.AddHalifaxHttpClientBuilder<PaymentClient>(
 
 ## Correlation IDs
 
-`UseHalifax` adds `CorrelationIdMiddleware`, which reads the incoming `X-Correlation-Id` header (or generates a GUID when it is missing), sets `HttpContext.TraceIdentifier` to it and adds it to the response.
+`UseHalifax` adds `CorrelationIdMiddleware`, which reads the incoming `X-Correlation-Id` header (or generates a GUID when it is missing or empty), sets `HttpContext.TraceIdentifier` to it and adds it to the response.
 
 To pass the ID on to the services you call, attach `CorrelationIdDelegatingHandler`:
 
