@@ -58,8 +58,8 @@ Halifax can be set up once per process: a second `AddHalifax` throws `InvalidOpe
 ```json
 {
   "data": [
-    { "name": "Halifax.Api", "version": "6.2.0.0" },
-    { "name": "Halifax.Core", "version": "6.2.0.0" }
+    { "name": "Halifax.Api", "version": "6.6.0.0" },
+    { "name": "Halifax.Core", "version": "6.6.0.0" }
   ],
   "success": true,
   "error": null

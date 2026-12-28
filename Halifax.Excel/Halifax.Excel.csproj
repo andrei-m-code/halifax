@@ -20,9 +20,9 @@
         <Summary>Halifax Service Foundation Excel/CSV library</Summary>
         <Authors>andrei-m-code</Authors>
 
-        <AssemblyVersion>6.5.0</AssemblyVersion>
-        <FileVersion>6.5.0</FileVersion>
-        <Version>6.5.0</Version>
+        <AssemblyVersion>6.5.1</AssemblyVersion>
+        <FileVersion>6.5.1</FileVersion>
+        <Version>6.5.1</Version>
 
         <RepositoryUrl>https://github.com/andrei-m-code/halifax</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
@@ -36,6 +36,7 @@
         <PackageTags>excel xlsx xls csv spreadsheet import export npoi service-foundation</PackageTags>
 
         <PackageReleaseNotes>
+            v6.5.1 - CSV values are parsed with the converter's CultureInfo instead of the thread's, and Guid, DateOnly, TimeOnly, DateTimeOffset and TimeSpan are read. AddRows accepts a null header. Package dependency updates (NPOI 2.8.2)
             v6.5.0 - ExcelWorkbookWriter.AddRows writes a sheet of rows with run-time columns (header plus values), styled like a typed sheet
             v6.4.0 - CsvFile.ReadAsync reads raw CSV records (header first) with the same parser as ExcelConverter, for your own column mapping
             v6.3.0 - CsvFile.WriteAsync writes dictionary and dynamic rows (e.g. Dapper's) as CSV, byte for byte what CsvHelper's defaults wrote for dynamic records
