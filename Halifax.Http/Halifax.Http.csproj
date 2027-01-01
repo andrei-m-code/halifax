@@ -19,9 +19,9 @@
         <Summary>Halifax Service Foundation HttpClient library</Summary>
         <Authors>andrei-m-code</Authors>
 
-        <AssemblyVersion>6.6.0</AssemblyVersion>
-        <FileVersion>6.6.0</FileVersion>
-        <Version>6.6.0</Version>
+        <AssemblyVersion>6.6.1</AssemblyVersion>
+        <FileVersion>6.6.1</FileVersion>
+        <Version>6.6.1</Version>
 
         <RepositoryUrl>https://github.com/andrei-m-code/halifax</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
@@ -35,6 +35,7 @@
         <PackageTags>api service-foundation services microservices serialization logging correlation-id base</PackageTags>
 
         <PackageReleaseNotes>
+            v6.6.1 - Halifax.Core 6.6.1, no library changes
             v6.6.0 - A response that cannot be read is logged with its exception, and error bodies are logged as they are. JSON options are reused between calls. Exceptions thrown to callers are unchanged. Package dependency updates, Halifax.Core 6.6.0
             v6.2.0 - Halifax.Core 6.2.0
             v6.0.0 - .NET 11 support, package dependency updates (Microsoft.Extensions.Http.Resilience 11, Halifax.Core 6.0.0)
@@ -62,7 +63,7 @@ v1.0.x - Initial release
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Halifax.Core" Version="6.6.0" />
+        <PackageReference Include="Halifax.Core" Version="6.6.1" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     </ItemGroup>
 
